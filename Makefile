@@ -8,21 +8,31 @@ WEBUI_SRCS = webui/src/webui.c webui/src/civetweb/civetweb.c
 LDFLAGS_LINUX = -lpthread -ldl -lm
 LDFLAGS_WIN   = -lws2_32 -lole32 -luser32 -lshell32 -luuid -lstdc++ -mwindows
 
-all: linux windows
+all: frontend linux windows
 
-linux:
+frontend:
+	npm --prefix frontend run build
+
+dev-linux:
+	mkdir -p build/linux
+	$(CC_LINUX) $(CFLAGS) -DDEV_MODE main.c $(WEBUI_SRCS) -o build/linux/app-dev $(LDFLAGS_LINUX)
+	./build/linux/app-dev
+
+linux: frontend
 	mkdir -p build/linux
 	$(CC_LINUX) $(CFLAGS) main.c $(WEBUI_SRCS) -o build/linux/app $(LDFLAGS_LINUX)
-	cp -r ui build/linux/
+	rm -rf build/linux/ui
+	cp -r frontend/dist build/linux/ui
 
-windows:
+windows: frontend
 	mkdir -p build/windows
 	$(CXX_WIN) -O2 -Iwebui/include -DNDEBUG -c webui/src/webview/win32_wv2.cpp -o build/windows/win32_wv2.o
 	$(CC_WIN) $(CFLAGS) main.c $(WEBUI_SRCS) build/windows/win32_wv2.o -o build/windows/app.exe $(LDFLAGS_WIN)
 	rm -f build/windows/win32_wv2.o
-	cp -r ui build/windows/
+	rm -rf build/windows/ui
+	cp -r frontend/dist build/windows/ui
 
 clean:
-	rm -rf build
+	rm -rf build frontend/dist
 
-.PHONY: all linux windows clean
+.PHONY: all frontend dev-linux linux windows clean

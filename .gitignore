@@ -1,2 +1,4 @@
-/build
-/webui
+/build/
+/webui/
+frontend/node_modules/
+frontend/dist/
