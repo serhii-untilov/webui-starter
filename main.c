@@ -4,6 +4,9 @@
 // Callback triggered when JavaScript calls greet(name)
 void on_greet(webui_event_t *e) {
   const char *name = webui_get_string(e);
+  if (name == NULL || name[0] == '\0') {
+    name = "World";
+  }
   printf("Received from UI: %s\n", name);
 
   char reply[256];
@@ -16,14 +19,17 @@ void on_greet(webui_event_t *e) {
 int main(void) {
   size_t win = webui_new_window();
 
-  // Serve HTML, CSS, and JS assets from the ./ui directory
-  webui_set_root_folder(win, "ui");
-
   // Bind JS function "greet" to C callback "on_greet"
   webui_bind(win, "greet", on_greet);
 
-  // Open index.html in an installed browser (app window mode)
+#ifdef DEV_MODE
+  // Connect to running `npm --prefix frontend run dev` server for instant HMR
+  webui_show(win, "http://localhost:5173");
+#else
+  // Serve compiled React static bundle from ./ui in production
+  webui_set_root_folder(win, "ui");
   webui_show(win, "index.html");
+#endif
 
   // Block until all windows are closed
   webui_wait();
