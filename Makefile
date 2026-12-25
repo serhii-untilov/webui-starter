@@ -1,6 +1,7 @@
 CC_LINUX      = gcc
 CC_WIN        = x86_64-w64-mingw32-gcc
 CXX_WIN       = x86_64-w64-mingw32-g++
+WINDRES_WIN   = x86_64-w64-mingw32-windres
 OBJDUMP_WIN   = x86_64-w64-mingw32-objdump
 MINGW_BIN     = /usr/x86_64-w64-mingw32/bin
 
@@ -29,9 +30,10 @@ linux: frontend
 windows: frontend
 	mkdir -p build/windows
 	rm -f build/windows/*.dll
+	$(WINDRES_WIN) windows/app.rc -O coff -o build/windows/app.res
 	$(CXX_WIN) -O2 -Iwebui/include -DNDEBUG -c webui/src/webview/win32_wv2.cpp -o build/windows/win32_wv2.o
-	$(CC_WIN) $(CFLAGS) main.c $(WEBUI_SRCS) build/windows/win32_wv2.o -o build/windows/app.exe $(LDFLAGS_WIN)
-	rm -f build/windows/win32_wv2.o
+	$(CC_WIN) $(CFLAGS) main.c $(WEBUI_SRCS) build/windows/win32_wv2.o build/windows/app.res -o build/windows/app.exe $(LDFLAGS_WIN)
+	rm -f build/windows/win32_wv2.o build/windows/app.res
 	@$(MAKE) --no-print-directory collect-dlls
 	rm -rf build/windows/ui
 	cp -r frontend/dist build/windows/ui
