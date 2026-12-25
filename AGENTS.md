@@ -4,12 +4,12 @@ This file provides repository context, build instructions, architectural rules, 
 
 ## Project Overview
 
-`webui-starter` is a cross-platform desktop application written in **pure C (C99/C11)** using the **WebUI** library for native window management and WebSocket IPC, paired with a **React.js + Vite** frontend (or static HTML/CSS/JS during initial bootstrap).
+`webui-starter` is a cross-platform desktop application written in **pure C (C99/C11)** using the **WebUI** library for native window management and WebSocket IPC, paired with a **React + TypeScript + Vite + Tailwind CSS** frontend.
 
 - **Primary Development OS:** Linux (Arch Linux, GCC + MinGW-w64)
 - **Target Platforms:** Linux (`build/linux/app`) and Windows (`build/windows/app.exe`)
 - **Backend Language:** Pure C (`main.c`)
-- **Frontend Stack:** React.js + Vite (`frontend/`), compiled to static assets (`frontend/dist/` -> `build/*/ui/`)
+- **Frontend Stack:** React + TypeScript + Vite + Tailwind CSS (`frontend/`), compiled to static assets (`frontend/dist/` -> `build/*/ui/`)
 
 ---
 
@@ -21,15 +21,20 @@ webui-starter/
 ├── Makefile                    # Cross-platform build automation (Frontend, Linux, Windows)
 ├── main.c                      # Pure C entry point, WebUI window setup, and JS-to-C bindings
 ├── webui/                      # Vendored/cloned WebUI C library (DO NOT modify unless necessary)
-├── frontend/                   # React.js + Vite application
+├── frontend/                   # React + TypeScript + Vite + Tailwind CSS application
 │   ├── index.html              # Must include <script src="webui.js"></script> in <head>
-│   ├── vite.config.js          # Must keep base: './' for relative asset resolution
+│   ├── tsconfig.json
+│   ├── tsconfig.app.json
+│   ├── tsconfig.node.json
+│   ├── vite.config.ts          # Must keep @tailwindcss/vite plugin and base: './'
 │   ├── package.json
 │   └── src/
-│       ├── App.jsx
-│       ├── main.jsx
-│       └── webuiBridge.js      # Wrapper for invoking C functions bound via webui_bind()
-├── ui/                         # Legacy vanilla HTML/CSS folder (used only if frontend/ is not yet scaffolded)
+│       ├── types/
+│       │   └── webui.d.ts      # Global Window declarations for WebUI & C bindings
+│       ├── App.tsx
+│       ├── index.css           # Tailwind CSS entry (@import "tailwindcss";)
+│       ├── main.tsx
+│       └── webuiBridge.ts      # Strongly-typed wrapper for invoking C functions bound via webui_bind()
 └── build/                      # Generated build artifacts (gitignored)
     ├── linux/
     └── windows/
@@ -91,8 +96,8 @@ When modifying `Makefile` or adding C/C++ source files, preserve these required 
 
 ### React Frontend (`frontend/`)
 - **`webui.js` Script:** Never remove `<script src="webui.js"></script>` from `frontend/index.html`. WebUI serves this virtual script dynamically at runtime; Vite build warnings about `webui.js` not existing on disk are expected and safe.
-- **Relative Paths:** Keep `base: './'` in `frontend/vite.config.js` so bundled JS/CSS assets resolve properly inside `build/*/ui/`.
-- **C Bridge Calls:** Route all calls to C backend functions through `frontend/src/webuiBridge.js` (or check `typeof window[fnName] === 'function'`) so UI components handle browser-only previews gracefully without crashing.
+- **Relative Paths:** Keep `base: './'` in `frontend/vite.config.ts` so bundled JS/CSS assets resolve properly inside `build/*/ui/`.
+- **C Bridge Calls:** Declare every new `webui_bind()` function in `interface WebUIBindings` inside `frontend/src/types/webui.d.ts` and invoke it via `callC()` in `frontend/src/webuiBridge.ts` so UI components get compile-time type safety and handle browser-only previews gracefully without crashing.
 - **State & Serialization:** When passing structured data between C and React, serialize as JSON strings (`JSON.stringify` in JS, lightweight JSON parsing/formatting in C).
 
 ---
